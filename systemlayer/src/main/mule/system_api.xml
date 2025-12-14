@@ -1,0 +1,856 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mule xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:apikit="http://www.mulesoft.org/schema/mule/mule-apikit" xmlns:db="http://www.mulesoft.org/schema/mule/db" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" xmlns:http="http://www.mulesoft.org/schema/mule/http" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd http://www.mulesoft.org/schema/mule/mule-apikit http://www.mulesoft.org/schema/mule/mule-apikit/current/mule-apikit.xsd http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd  http://www.mulesoft.org/schema/mule/db http://www.mulesoft.org/schema/mule/db/current/mule-db.xsd">
+    <http:listener-config name="system_api-httpListenerConfig">
+        <http:listener-connection host="0.0.0.0" port="8083" />
+    </http:listener-config>
+    <apikit:config name="system_api-config" api="resource::6572af64-4934-4e93-ae35-23cafb2aa26c:system_api:1.0.7:raml:zip:system_api.raml" outboundHeadersMapName="outboundHeaders" httpStatusVarName="httpStatus" />
+    <http:request-config name="HTTPS_Request_configuration" doc:name="HTTP Request configuration" doc:id="5c59d2d0-7156-4fc7-93cc-8e63beac5613">
+        <http:request-connection protocol="HTTPS" host="serpapi.com" port="443" />
+    </http:request-config>
+    <db:config name="Database_Config" doc:name="Database Config" doc:id="3ce9d60c-41dc-41a1-a657-e7c0019d9b86">
+        <db:my-sql-connection host="localhost" port="3306" user="root" database="travel_agency" />
+    </db:config>
+    <http:request-config name="HTTPS_Request_configuration_gemini" doc:name="HTTP Request configuration" doc:id="40bae58b-7f2a-4c5a-a00c-6639ceb6fa26">
+        <http:request-connection protocol="HTTPS" host="generativelanguage.googleapis.com" />
+    </http:request-config>
+    <flow name="system_api-main">
+        <http:listener config-ref="system_api-httpListenerConfig" path="/api/*">
+            <http:response statusCode="#[vars.httpStatus default 200]">
+                <http:headers>#[vars.outboundHeaders default {}]</http:headers>
+            </http:response>
+            <http:error-response statusCode="#[vars.httpStatus default 500]">
+                <http:body>#[payload]</http:body>
+                <http:headers>#[vars.outboundHeaders default {}]</http:headers>
+            </http:error-response>
+        </http:listener>
+        <apikit:router config-ref="system_api-config" />
+        <error-handler>
+            <on-error-propagate type="APIKIT:BAD_REQUEST">
+                <ee:transform doc:name="Transform Message">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Bad request"}]]></ee:set-payload>
+                    </ee:message>
+                    <ee:variables>
+                        <ee:set-variable variableName="httpStatus">400</ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </on-error-propagate>
+            <on-error-propagate type="APIKIT:NOT_FOUND">
+                <ee:transform doc:name="Transform Message">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Resource not found"}]]></ee:set-payload>
+                    </ee:message>
+                    <ee:variables>
+                        <ee:set-variable variableName="httpStatus">404</ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </on-error-propagate>
+            <on-error-propagate type="APIKIT:METHOD_NOT_ALLOWED">
+                <ee:transform doc:name="Transform Message">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Method not allowed"}]]></ee:set-payload>
+                    </ee:message>
+                    <ee:variables>
+                        <ee:set-variable variableName="httpStatus">405</ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </on-error-propagate>
+            <on-error-propagate type="APIKIT:NOT_ACCEPTABLE">
+                <ee:transform doc:name="Transform Message">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Not acceptable"}]]></ee:set-payload>
+                    </ee:message>
+                    <ee:variables>
+                        <ee:set-variable variableName="httpStatus">406</ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </on-error-propagate>
+            <on-error-propagate type="APIKIT:UNSUPPORTED_MEDIA_TYPE">
+                <ee:transform doc:name="Transform Message">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Unsupported media type"}]]></ee:set-payload>
+                    </ee:message>
+                    <ee:variables>
+                        <ee:set-variable variableName="httpStatus">415</ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </on-error-propagate>
+            <on-error-propagate type="APIKIT:NOT_IMPLEMENTED">
+                <ee:transform doc:name="Transform Message">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Not Implemented"}]]></ee:set-payload>
+                    </ee:message>
+                    <ee:variables>
+                        <ee:set-variable variableName="httpStatus">501</ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </on-error-propagate>
+        </error-handler>
+    </flow>
+    <flow name="system_api-console">
+        <http:listener config-ref="system_api-httpListenerConfig" path="/console/*">
+            <http:response statusCode="#[vars.httpStatus default 200]">
+                <http:headers>#[vars.outboundHeaders default {}]</http:headers>
+            </http:response>
+            <http:error-response statusCode="#[vars.httpStatus default 500]">
+                <http:body>#[payload]</http:body>
+                <http:headers>#[vars.outboundHeaders default {}]</http:headers>
+            </http:error-response>
+        </http:listener>
+        <apikit:console config-ref="system_api-config" />
+        <error-handler>
+            <on-error-propagate type="APIKIT:NOT_FOUND">
+                <ee:transform doc:name="Transform Message">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Resource not found"}]]></ee:set-payload>
+                    </ee:message>
+                    <ee:variables>
+                        <ee:set-variable variableName="httpStatus">404</ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </on-error-propagate>
+        </error-handler>
+    </flow>
+    <flow name="put:\flights\(flightId):application\json:system_api-config">
+        <logger level="INFO" message="put:\flights\(flightId):application\json:system_api-config" />
+		<flow-ref doc:name="Flow Reference" doc:id="9eade213-8ec7-4692-a19a-4e978609fdc9" name="validate-session-token"/>
+		<db:select doc:name="Select" doc:id="8eeca03c-e7d6-4d90-a7a7-5e50dfd829b6">
+                    <db:sql><![CDATA[select * from flights
+where id = :id]]></db:sql>
+                    <db:input-parameters><![CDATA[#[{
+id : attributes.uriParams.id
+}]]]></db:input-parameters>
+                </db:select>
+		<db:update doc:name="Update" doc:id="3d424982-85fb-4259-b3c6-c132a01d5ba7" config-ref="Database_Config">
+                            <db:sql><![CDATA[Update flights 
+SET origin = :origin,
+	destination = :destination,
+	departure_time = :departure_time,
+	arrival_time = :arrival_time,
+	airline = :airline,
+	price = :price
+where id = :id]]></db:sql>
+                            <db:input-parameters><![CDATA[#[{
+id : payload[0].id,
+origin : attributes.uriParams.origin,
+destination : attributes.uriParams.destination,
+departure_time : attributes.uriParams.departure_time,
+arrival_time : attributes.uriParams.arrival_time,
+airline : attributes.uriParams.airline,
+price : attributes.uriParams.price
+}]]]></db:input-parameters>
+                        </db:update>
+    </flow>
+    <flow name="put:\hotels\(hotelId):application\json:system_api-config">
+        <logger level="INFO" message="put:\hotels\(hotelId):application\json:system_api-config" />
+        <flow-ref doc:name="Flow Reference" doc:id="c79c00b4-dc4d-4a2c-83ca-1a2c2f435efa" name="validate-session-token" />
+		<db:select doc:name="Select" doc:id="392ea76e-22ad-4e92-9fa6-89230380a03f">
+                    <db:sql><![CDATA[select * from hotels
+where id = :id]]></db:sql>
+                    <db:input-parameters><![CDATA[#[{
+id : attributes.uriParams.id
+}]]]></db:input-parameters>
+                </db:select>
+		<db:update doc:name="Update" doc:id="e842f184-a5c8-4832-93c9-6738f2d5a925" config-ref="Database_Config">
+                            <db:sql><![CDATA[Update hotels 
+SET city = :city,
+	name = :name,
+	checkin = :checkin,
+	checkout = :checkout,
+	rating = :rating,
+	price_per_night = :price_per_night
+where id = :id]]></db:sql>
+                            <db:input-parameters><![CDATA[#[{
+id : payload[0].id,
+city : attributes.uriParams.city,
+checkin : attributes.uriParams.checkin,
+name : attributes.uriParams.name,
+checkout : attributes.uriParams.checkout,
+rating : attributes.uriParams.rating,
+price_per_night : attributes.uriParams.price_per_night
+}]]]></db:input-parameters>
+                        </db:update>
+    </flow>
+    <flow name="put:\trip-packages\(packageId):application\json:system_api-config">
+        <logger level="INFO" message="PUT /trip-packages/{packageId}" />
+        <flow-ref doc:name="Flow Reference" doc:id="711ac670-3685-4da7-aba5-028cdd543f62" name="validate-session-token" />
+		<db:select config-ref="Database_Config">
+                    <db:sql><![CDATA[SELECT * FROM trip_packages
+                    WHERE user_id = :user_id
+                      AND id = :id;]]></db:sql>
+                    <db:input-parameters><![CDATA[{
+                        id : attributes.uriParams.id,
+                        user_id : payload[0].id
+                    }]]></db:input-parameters>
+                </db:select>
+		<db:select config-ref="Database_Config">
+                            <db:sql><![CDATA[SELECT flight_id FROM trip_package_flights WHERE package_id = :package_id]]></db:sql>
+                            <db:input-parameters><![CDATA[{ package_id: attributes.uriParams.id }]]></db:input-parameters>
+                        </db:select>
+		<set-variable variableName="flightIds" value="#[payload[0].flight_id default []]" />
+		<db:select config-ref="Database_Config">
+                            <db:sql><![CDATA[SELECT COALESCE(SUM(price),0) AS total_flights
+                            FROM flights
+                            WHERE id = 0]]></db:sql>
+                            <db:input-parameters><![CDATA[{ flightIds: vars.flightIds }]]></db:input-parameters>
+                        </db:select>
+		<set-variable variableName="totalFlights" value="#[payload[0].total_flights]" />
+		<db:select config-ref="Database_Config">
+                            <db:sql><![CDATA[SELECT hotel_id FROM trip_package_hotels WHERE package_id = :package_id]]></db:sql>
+                            <db:input-parameters><![CDATA[{ package_id: attributes.uriParams.id }]]></db:input-parameters>
+                        </db:select>
+		<set-variable variableName="hotelIds" value="#[payload[0].hotel_id default []]" />
+		<db:select config-ref="Database_Config">
+                            <db:sql><![CDATA[SELECT COALESCE(SUM(price_per_night),0) AS total_hotels
+                            FROM hotels
+                            WHERE id = 0)]]></db:sql>
+                            <db:input-parameters><![CDATA[{ hotelIds: vars.hotelIds }]]></db:input-parameters>
+                        </db:select>
+		<set-variable variableName="totalHotels" value="#[payload[0].total_hotels]" />
+		<set-variable variableName="totalPrice" value="#[vars.totalFlights as Number default 0 + vars.totalHotels as Number default 0]" />
+		<db:update config-ref="Database_Config">
+                            <db:sql><![CDATA[UPDATE trip_packages
+                            SET total_price = :total_price,
+                            	name = :name
+                            WHERE id = :package_id]]></db:sql>
+                            <db:input-parameters><![CDATA[{
+                                total_price: vars.totalPrice,
+                                name: attributes.uriParams.name,
+                                package_id: attributes.uriParams.id
+                            }]]></db:input-parameters>
+                        </db:update>
+    </flow>
+    <flow name="put:\user-preferences\(prefId):application\json:system_api-config">
+        <logger level="INFO" message="put:\user-preferences\(prefId):application\json:system_api-config" />
+        <flow-ref doc:name="Flow Reference" doc:id="ed254579-6050-4cba-9f72-46122cc1d37d" name="validate-session-token" />
+		<db:select doc:name="Select" doc:id="c2399616-ea2a-4320-a0dc-3074c8b2a7a3">
+                    <db:sql><![CDATA[SELECT * FROM user_preferences
+WHERE user_id = :user_id
+  AND id = :id;]]></db:sql>
+                    <db:input-parameters><![CDATA[#[{
+id : attributes.uriParams.id,
+user_id : payload[0].id
+}]]]></db:input-parameters>
+                </db:select>
+		<db:update doc:name="Update" doc:id="deb6122a-9a60-40d5-8cfa-cba3d50f4264" config-ref="Database_Config">
+                            <db:sql><![CDATA[Update user_preferences 
+SET prefered_currency = :prefered_currency,
+	prefered_airline = :prefered_airline,
+	min_hotel_rating = :min_hotel_rating,
+	travel_class = :travel_class
+where id = :id]]></db:sql>
+                            <db:input-parameters><![CDATA[#[{
+id : payload[0].id,
+prefered_currency : attributes.uriParams.prefered_currency,
+prefered_airline : attributes.uriParams.prefered_airline,
+min_hotel_rating : attributes.uriParams.min_hotel_rating,
+travel_class : attributes.uriParams.travel_class
+}]]]></db:input-parameters>
+                        </db:update>
+    </flow>
+    <flow name="put:\users\(userId):application\json:system_api-config">
+        <logger level="INFO" message="put:\users\(userId):application\json:system_api-config" />
+        <flow-ref doc:name="Flow Reference" doc:id="fc208e74-0eaf-4d3b-b188-c2f8255e4676" name="validate-session-token" />
+		<db:update doc:name="Update" doc:id="41eec63b-dcdd-46c8-a0a4-3ecc957852be" config-ref="Database_Config">
+                    <db:sql><![CDATA[Update hotels 
+SET name = :name,
+	email = :email,
+	password = :password
+where id = :id]]></db:sql>
+                    <db:input-parameters><![CDATA[#[{
+id : payload[0].id,
+name : attributes.uriParams.name,
+email : attributes.uriParams.email,
+password : attributes.uriParams.password
+}]]]></db:input-parameters>
+                </db:update>
+    </flow>
+    <flow name="delete:\bookings\(bookingId):system_api-config">
+        <logger level="INFO" message="delete:\bookings\(bookingId):system_api-config" />
+        <flow-ref doc:name="Flow Reference" doc:id="4de653e5-67cf-4479-a452-651408d931fb" name="validate-session-token" />
+		<db:select doc:name="Select" doc:id="63fd0ec7-4f1b-4b24-b2c5-46f1502a6f43" config-ref="Database_Config">
+                    <db:sql><![CDATA[select * from bookings
+where id = :id]]></db:sql>
+                    <db:input-parameters><![CDATA[#[{
+id : attributes.uriParams.id
+}]]]></db:input-parameters>
+                </db:select>
+		<db:delete doc:name="Delete" doc:id="4640a987-7f96-4721-92f0-13f8acc7530b" config-ref="Database_Config">
+                            <db:sql><![CDATA[DELETE from bookings
+where id = :id]]></db:sql>
+                            <db:input-parameters><![CDATA[#[{
+	id : attributes.uriParams.id
+	
+	}]]]></db:input-parameters>
+                        </db:delete>
+    </flow>
+    <flow name="delete:\flights\(flightId):system_api-config">
+        <logger level="INFO" message="delete:\flights\(flightId):system_api-config" />
+        <flow-ref doc:name="Flow Reference" doc:id="3418cff6-3c40-4583-b40f-0f6592bb1f97" name="validate-session-token" />
+		<db:select doc:name="Select" doc:id="1e286689-7fe1-4673-bb28-df0761fed5b1" config-ref="Database_Config">
+                    <db:sql><![CDATA[select * from flights
+where id = :id]]></db:sql>
+                    <db:input-parameters><![CDATA[#[{
+id : attributes.uriParams.id
+}]]]></db:input-parameters>
+                </db:select>
+		<db:delete doc:name="Delete" doc:id="74751151-0f1b-4dcf-9c7d-b68a65333b98" config-ref="Database_Config">
+                            <db:sql><![CDATA[DELETE from flights
+where id = :id]]></db:sql>
+                            <db:input-parameters><![CDATA[#[{
+	id : attributes.uriParams.id
+	
+	}]]]></db:input-parameters>
+                        </db:delete>
+    </flow>
+    <flow name="delete:\hotels\(hotelId):system_api-config">
+        <logger level="INFO" message="delete:\hotels\(hotelId):system_api-config" />
+        <flow-ref doc:name="Flow Reference" doc:id="066c90a2-7be9-4df3-acb2-079c35b735bb" name="validate-session-token" />
+		<db:select doc:name="Select" doc:id="5096d688-d985-4548-abaa-c6511096b0d1" config-ref="Database_Config">
+                    <db:sql><![CDATA[select * from hotels
+where id = :id]]></db:sql>
+                    <db:input-parameters><![CDATA[#[{
+id : attributes.uriParams.id
+}]]]></db:input-parameters>
+                </db:select>
+		<db:delete doc:name="Delete" doc:id="95035e35-65f5-4d15-b65b-4e380642a68f" config-ref="Database_Config">
+                            <db:sql><![CDATA[DELETE from hotels
+where id = :id]]></db:sql>
+                            <db:input-parameters><![CDATA[#[{
+	id : attributes.uriParams.id
+	
+	}]]]></db:input-parameters>
+                        </db:delete>
+    </flow>
+    <flow name="delete:\trip-packages\(packageId):system_api-config">
+        <logger level="INFO" message="delete:\trip-packages\(packageId):system_api-config" />
+        <flow-ref doc:name="Flow Reference" doc:id="a1ec6cfc-6732-4f16-8e80-1119a686496f" name="validate-session-token" />
+		<db:select doc:name="Select" doc:id="226b16e2-b5f0-4244-925c-a2e80c2b6f10" config-ref="Database_Config">
+                    <db:sql><![CDATA[SELECT * FROM trip_packages
+                    WHERE user_id = :user_id
+                      AND id = :id;]]></db:sql>
+                    <db:input-parameters><![CDATA[{
+                        id : attributes.uriParams.id,
+                        user_id : payload[0].id
+                    }]]></db:input-parameters>
+                </db:select>
+		<db:delete doc:name="Delete" doc:id="214b6fa1-fa1f-421b-8686-c8b772966332" config-ref="Database_Config">
+                            <db:sql><![CDATA[DELETE from trip_packages
+where id = :id]]></db:sql>
+                            <db:input-parameters><![CDATA[#[{
+	id : attributes.uriParams.id
+	
+	}]]]></db:input-parameters>
+                        </db:delete>
+    </flow>
+    <flow name="delete:\trip-packages\(packageId)\flights\(pkgFlightId):system_api-config">
+        <logger level="INFO" message="delete:\trip-packages\(packageId)\flights\(pkgFlightId):system_api-config" />
+        <flow-ref doc:name="Flow Reference" doc:id="dde6c3ea-70b1-4832-9c06-366cd2c04e3c" name="validate-session-token" />
+		<db:select doc:name="Select" doc:id="02f26485-3242-4ad0-b0fa-2a41b7bab050" config-ref="Database_Config">
+                    <db:sql><![CDATA[SELECT * FROM trip_packages
+                    WHERE user_id = :user_id
+                      AND id = :id;]]></db:sql>
+                    <db:input-parameters><![CDATA[{
+                        id : attributes.uriParams.id,
+                        user_id : payload[0].id
+                    }]]></db:input-parameters>
+                </db:select>
+		<db:delete doc:name="Delete" doc:id="07152b04-6218-4993-9055-eab930bad0bb" config-ref="Database_Config">
+                            <db:sql><![CDATA[DELETE from trip_package_flights
+where id = :id]]></db:sql>
+                            <db:input-parameters><![CDATA[#[{
+	id : attributes.uriParams.id
+	
+	}]]]></db:input-parameters>
+                        </db:delete>
+    </flow>
+    <flow name="delete:\trip-packages\(packageId)\hotels\(pkgHotelId):system_api-config">
+        <logger level="INFO" message="delete:\trip-packages\(packageId)\hotels\(pkgHotelId):system_api-config" />
+        <flow-ref doc:name="Flow Reference" doc:id="a9f4d35b-cf91-4232-91ee-7834b3700a0d" name="validate-session-token" />
+		<db:select doc:name="Select" doc:id="92dde7ce-9629-49fa-809f-62f42e6f195d" config-ref="Database_Config">
+                    <db:sql><![CDATA[SELECT * FROM trip_packages
+                    WHERE user_id = :user_id
+                      AND id = :id;]]></db:sql>
+                    <db:input-parameters><![CDATA[{
+                        id : attributes.uriParams.id,
+                        user_id : payload[0].id
+                    }]]></db:input-parameters>
+                </db:select>
+		<db:delete doc:name="Delete" doc:id="82c976a6-8434-4e9c-8a64-fb3647102081" config-ref="Database_Config">
+                            <db:sql><![CDATA[DELETE from trip_package_hotels
+where id = :id]]></db:sql>
+                            <db:input-parameters><![CDATA[#[{
+	id : attributes.uriParams.id
+	
+	}]]]></db:input-parameters>
+                        </db:delete>
+    </flow>
+    <flow name="delete:\user-preferences\(prefId):system_api-config">
+        <logger level="INFO" message="delete:\user-preferences\(prefId):system_api-config" />
+        <flow-ref doc:name="Flow Reference" doc:id="4707bc2d-6aa6-44b1-aad1-f83af4465c39" name="validate-session-token" />
+		<db:select doc:name="Select" doc:id="09a5a658-2074-4c75-998a-ef722922347a" config-ref="Database_Config">
+                    <db:sql><![CDATA[select * from user_preferences
+where id = :id]]></db:sql>
+                    <db:input-parameters><![CDATA[#[{
+id : attributes.uriParams.id
+}]]]></db:input-parameters>
+                </db:select>
+		<db:delete doc:name="Delete" doc:id="9e16ff7e-df16-4bc7-b471-a1f9a073e10d" config-ref="Database_Config">
+                            <db:sql><![CDATA[DELETE from user_preferences
+where id = :id]]></db:sql>
+                            <db:input-parameters><![CDATA[#[{
+	id : attributes.uriParams.id
+	
+	}]]]></db:input-parameters>
+                        </db:delete>
+    </flow>
+    <flow name="delete:\users\(userId):system_api-config">
+        <logger level="INFO" message="delete:\users\(userId):system_api-config" />
+        <flow-ref doc:name="Flow Reference" doc:id="bd8aa6f9-20ba-488f-b1d3-4e1ed18073cc" name="validate-session-token" />
+		<db:delete doc:name="Delete" doc:id="84b63f66-c3af-45e6-9992-63746362c206" config-ref="Database_Config">
+                    <db:sql><![CDATA[DELETE from users
+where id = :id]]></db:sql>
+                    <db:input-parameters><![CDATA[#[{
+	id : payload[0].id
+	
+	}]]]></db:input-parameters>
+                </db:delete>
+    </flow>
+    <flow name="get:\bookings:system_api-config">
+        <logger level="INFO" message="get:\bookings:system_api-config" />
+        <flow-ref doc:name="Flow Reference" doc:id="e489e1fb-b620-4124-9783-61db7bcf4bd1" name="validate-session-token" />
+		<db:select doc:name="Select" doc:id="06a08614-1a84-406c-bbda-fbca3712ec27">
+                            <db:sql><![CDATA[SELECT * FROM bookings]]></db:sql>
+                        </db:select>
+    </flow>
+    <flow name="get:\flights:system_api-config">
+        <logger level="INFO" doc:name="Logger Query Params" doc:id="d648ebf3-69f0-4687-9732-760ebca46ad9" message="#[attributes.uriParams]" />
+        <flow-ref doc:name="Flow Reference" doc:id="655bb265-399e-49ba-a939-3c8ca9644ba8" name="validate-session-token" />
+		<set-variable value="#[payload[0].id]" doc:name="Set Variable" doc:id="26bcc8dc-4cae-4996-8d8a-dc771fca626d" variableName="userId" />
+		<db:select doc:name="Select" doc:id="d0653be0-a716-41ae-898a-64ffe5fe6c18" config-ref="Database_Config">
+                    <db:sql><![CDATA[SELECT * FROM user_preferences where user_id = :user_id]]></db:sql>
+                    <db:input-parameters><![CDATA[{
+                        user_id: vars.userId
+                    }]]></db:input-parameters>
+                </db:select>
+		<choice doc:name="Choice" doc:id="34e49f6a-57ab-4c43-b3da-0d6bbe996c91">
+                    <when expression="payload.size() &gt; 0">
+                        <set-variable value="#[payload]" doc:name="Set Variable" doc:id="a83e9ab0-d701-4420-b5c3-dbf1116599f6" variableName="preferences" />
+                        <http:request method="GET" doc:name="Request SerpApi Preferences" doc:id="551532b4-88ff-4b80-8a3c-e3a736a307b9" config-ref="HTTPS_Request_configuration" path="/search.json" target="apiResponse">
+                            <http:query-params><![CDATA[#[vars.preferences]]]></http:query-params>
+                        </http:request>
+                        <logger level="INFO" doc:name="Logger Flights Payload" doc:id="5946232a-e697-4538-822b-4138daf80384" message="#[payload]" />
+                    </when>
+                    <otherwise>
+                        <http:request method="GET" doc:name="Request Flights" doc:id="de26096f-8fb4-4f10-9f74-d20acffef69b" config-ref="HTTPS_Request_configuration" path="/search.json" target="apiResponse">
+							<http:query-params><![CDATA[#[vars.queryParams]]]></http:query-params>
+						</http:request>
+						<logger level="INFO" doc:name="Logger Flights Payload" doc:id="0aeb5e8a-7013-4938-9f6a-cde7c2484963" message="#[payload]" />
+                    </otherwise>
+                </choice>
+    </flow>
+    <flow name="get:\health:system_api-config">
+        <ee:transform doc:name="Transform Message">
+            <ee:message>
+                <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+  status: "System API OK"
+} as Object {encoding: "UTF-8", mediaType: "application/json"}]]></ee:set-payload>
+            </ee:message>
+        </ee:transform>
+    </flow>
+    <flow name="get:\hotels:system_api-config">
+        <logger level="INFO" doc:name="Logger Query Params" doc:id="796d5394-5a3f-485a-9f47-9037ce1a5a25" message="#[attributes.uriParams]" />
+        <flow-ref doc:name="Flow Reference" doc:id="b28f62a1-1937-4b00-acb6-d102a2b2885b" name="validate-session-token" />
+		<http:request method="GET" doc:name="Request SerpApi" doc:id="8ef88d2b-111e-466c-834e-f918d558e6a7" config-ref="HTTPS_Request_configuration" path="/search.json" target="apiResponse">
+                    <http:query-params><![CDATA[#[attributes.uriParams]]]></http:query-params>
+                </http:request>
+		<logger level="INFO" doc:name="Logger Hotels Payload" doc:id="34f43a58-b6bf-4751-a2dc-237886ca3896" message="#[payload]" />
+    </flow>
+    <flow name="get:\trip-packages:system_api-config">
+        <logger level="INFO" message="get:\trip-packages:system_api-config" />
+        <flow-ref doc:name="Flow Reference" doc:id="d5690c0c-8679-4455-b04a-4d7b43cb419d" name="validate-session-token" />
+		<set-variable variableName="userId" value="#[payload[0].id]" />
+		<db:select config-ref="Database_Config">
+                    <db:sql><![CDATA[SELECT * FROM trip_packages WHERE user_id = :user_id]]></db:sql>
+                    <db:input-parameters><![CDATA[{
+                        user_id: vars.userId
+                    }]]></db:input-parameters>
+                </db:select>
+    </flow>
+    <flow name="get:\user-preferences:system_api-config">
+        <logger level="INFO" message="get:\user-preferences:system_api-config" />
+        <flow-ref doc:name="Flow Reference" doc:id="317d9336-e3f4-4393-a8ae-58e15729c648" name="validate-session-token" />
+		<set-variable value="#[payload[0].id]" doc:name="Set Variable" doc:id="16f3b5fd-28ef-42ac-8825-e1a55c22d4ab" variableName="userId" />
+		<db:select doc:name="Select" doc:id="8b6f3708-606f-4164-81ed-0c83b858640f" config-ref="Database_Config">
+                    <db:sql><![CDATA[SELECT * FROM user_preferences WHERE user_id = :user_id]]></db:sql>
+                    <db:input-parameters><![CDATA[{
+                        user_id: vars.userId
+                    }]]></db:input-parameters>
+                </db:select>
+    </flow>
+    <flow name="get:\bookings\(bookingId):system_api-config">
+        <logger level="INFO" message="get:\bookings\(bookingId):system_api-config" />
+        <flow-ref doc:name="Flow Reference" doc:id="bfdcd60b-4b88-41fa-860b-893828c1d424" name="validate-session-token" />
+		<set-variable value="#[payload[0].id]" doc:name="Set Variable" doc:id="33a58d6e-8374-4570-92f2-2ef94ce0e1bd" variableName="user_Id" />
+		<db:select doc:name="Select" doc:id="5a7844c4-c76f-4774-9aa6-ef98f7af6461" config-ref="Database_Config">
+                    <db:sql><![CDATA[SELECT id from bookings
+where user_id = :user_id]]></db:sql>
+                    <db:input-parameters><![CDATA[#[{
+user_id : vars.user_Id
+}]]]></db:input-parameters>
+                </db:select>
+		<set-variable value="#[payload]" doc:name="Set Variable" doc:id="667784ff-856b-45bc-b7a9-4c21163d6f89" variableName="bookingId" />
+		<db:select doc:name="Select" doc:id="259e24cc-1173-4372-876a-5b8d3e771dd3" config-ref="Database_Config">
+                    <db:sql><![CDATA[SELECT * FROM bookings WHERE id = :booking_id]]></db:sql>
+                    <db:input-parameters><![CDATA[{
+                        booking_id: vars.bookingId
+                    }]]></db:input-parameters>
+                </db:select>
+    </flow>
+    <flow name="get:\users:system_api-config">
+        <logger level="INFO" message="get:\users:system_api-config" />
+        <flow-ref doc:name="Flow Reference" doc:id="78752f16-cac0-48ae-911c-804a1235da80" name="validate-session-token" />
+		<choice doc:name="Choice" doc:id="cc058a47-73f2-4612-b773-bd15dc0b9e51">
+					<when expression="vars.role == 'ADMIN'">
+				<db:select doc:name="Select" doc:id="c9d39298-0399-4953-b88b-dccdca271c63">
+                            <db:sql><![CDATA[SELECT * FROM users]]></db:sql>
+                        </db:select>
+                    </when>
+			<otherwise>
+                        <raise-error doc:name="Raise error" doc:id="b624f022-64e9-4daa-b372-730552e5b33d" type="LOGIN:NOT_AUTHORIZED" description="Not Authorized" />
+                    </otherwise>
+                </choice>
+    </flow>
+    <flow name="get:\flights\(flightId):system_api-config">
+        <logger level="INFO" message="get:\flights\(flightId):system_api-config" />
+        <flow-ref doc:name="Flow Reference" doc:id="8a10f3d1-cdc1-4212-9d94-5cef731ccab1" name="validate-session-token" />
+		<set-variable value="#[attributes.uriParams.flightId]" doc:name="Set Variable" doc:id="c742c745-9392-4892-96a3-c264f5134172" variableName="flightId" />
+		<db:select doc:name="Select" doc:id="3e0d1bbb-b20b-4095-9e9f-6a79714d1f42" config-ref="Database_Config">
+                    <db:sql><![CDATA[SELECT * FROM flights where id = :flight_id]]></db:sql>
+                    <db:input-parameters><![CDATA[{
+                        flight_id : vars.flightId
+                    }]]></db:input-parameters>
+                </db:select>
+    </flow>
+    <flow name="get:\hotels\(hotelId):system_api-config">
+        <logger level="INFO" message="get:\hotels\(hotelId):system_api-config" />
+        <flow-ref doc:name="Flow Reference" doc:id="96b55b21-d891-474d-9d7c-0430f235874e" name="validate-session-token" />
+		<set-variable value="#[attributes.uriParams.hotelId]" doc:name="Set Variable" doc:id="1d9609cb-a745-4194-821a-e6af3ac2a034" variableName="hotelId" />
+		<db:select doc:name="Select" doc:id="74d347cf-3a6b-41ec-bc89-3c7a8083afb0" config-ref="Database_Config">
+                    <db:sql><![CDATA[SELECT * FROM hotels where id = :hotel_id]]></db:sql>
+                    <db:input-parameters><![CDATA[{
+                        hotel_id : vars.hotelId
+                    }]]></db:input-parameters>
+                </db:select>
+    </flow>
+    <flow name="get:\trip-packages\(packageId):system_api-config">
+        <logger level="INFO" message="get:\trip-packages\(packageId):system_api-config" />
+        <flow-ref doc:name="Flow Reference" doc:id="4718ba24-5426-4ef2-bc1e-87bcedec557a" name="validate-session-token" />
+		<set-variable value="#[attributes.uriParams.packageId]" doc:name="Set Variable" doc:id="9dadc7eb-4225-40cb-82a6-f39af7d12395" variableName="packageId" />
+		<db:select doc:name="Select" doc:id="0da905eb-71a8-42af-8ef7-7fbe62b955d5" config-ref="Database_Config">
+                    <db:sql><![CDATA[SELECT * FROM trip_packages where id = :package_id]]></db:sql>
+                    <db:input-parameters><![CDATA[{
+                        package_id : vars.packageId
+                    }]]></db:input-parameters>
+                </db:select>
+    </flow>
+    <flow name="get:\user-preferences\(prefId):system_api-config">
+        <logger level="INFO" message="get:\user-preferences\(prefId):system_api-config" />
+        <flow-ref doc:name="Flow Reference" doc:id="6113f176-d123-4af1-8d17-bb07e2f897b3" name="validate-session-token" />
+		<set-variable value="#[attributes.uriParams.prefId]" doc:name="Set Variable" doc:id="c0aa83c1-abce-4865-a659-20d1e8cb02b7" variableName="prefId" />
+		<db:select doc:name="Select" doc:id="0c5f07b2-2c75-4d1c-a8ee-e1884a076874" config-ref="Database_Config">
+                    <db:sql><![CDATA[SELECT * FROM user_preferences where id = :pref_id]]></db:sql>
+                    <db:input-parameters><![CDATA[{
+                        pref_id : vars.prefId
+                    }]]></db:input-parameters>
+                </db:select>
+    </flow>
+    <flow name="get:\users\(userId):system_api-config">
+        <logger level="INFO" message="get:\users\(userId):system_api-config" />
+        <flow-ref doc:name="Flow Reference" doc:id="b33514a5-aa51-4a1b-b8bb-754bcf6d133f" name="validate-session-token" />
+		<set-variable value="#[attributes.uriParams.userId]" doc:name="Set Variable" doc:id="e96382e5-9b7f-4d6b-b621-1dac2db6e81d" variableName="userId" />
+		<db:select doc:name="Select" doc:id="014509bc-c91d-4c99-9e79-e802173c9c51" config-ref="Database_Config">
+                    <db:sql><![CDATA[SELECT * FROM users where id = :user_id]]></db:sql>
+                    <db:input-parameters><![CDATA[{
+                        user_id : vars.userId
+                    }]]></db:input-parameters>
+                </db:select>
+    </flow>
+    <flow name="post:\ai\query:application\json:system_api-config">
+        <logger level="INFO" doc:name="Logger" doc:id="2db144f8-53f0-4c1f-8763-a0190bd130a6" message="#[payload]" />
+        <http:request method="POST" doc:name="Request" doc:id="12b1355c-8655-44fa-aa3a-b3eeb39c2da1" config-ref="HTTPS_Request_configuration_gemini" path="/v1beta/models/gemini-pro:generateContent">
+            <http:body><![CDATA[#[output application/json
+---
+
+{
+	"contents": [{
+		"parts": [{
+			"text": payload
+		}]
+	}]
+}]]]></http:body>
+            <http:query-params><![CDATA[#[output application/java
+---
+{
+	"key" : "AIzaSyAhSeMJ_eqlgJ7NWeFlqMZntdBLOv6AMtk"
+}]]]></http:query-params>
+        </http:request>
+        <set-payload value="#[%dw 2.0&#xA;output text/plain&#xA;---&#xA;payload.candidates.content.parts..text [0] default &quot;Sorry no response found&quot;]" doc:name="Set Payload" doc:id="d94aef00-8c1c-4ff1-b205-874b3ff5775c" />
+        <logger level="INFO" doc:name="Logger" doc:id="3ec59538-5268-4f04-b372-a20e2b094362" message="#[payload]" />
+    </flow>
+    <flow name="post:\bookings:application\json:system_api-config">
+        <logger level="INFO" message="post:\bookings:application\json:system_api-config" />
+        <flow-ref doc:name="Flow Reference" doc:id="688f837d-d0f2-4972-aa4c-6cb4d16bbe14" name="validate-session-token" />
+		<set-variable value="#[payload[0].id]" doc:name="Set Variable" doc:id="e39743ce-f882-45ac-a69f-872addcef901" variableName="userId" />
+		<db:insert doc:id="384733a7-23c3-4d3c-b50e-e8b4e0ada5c5" config-ref="Database_Config" doc:name="Insert Booking">
+                    <db:sql><![CDATA[INSERT INTO bookings (flight_id, hotel_id, total_price)
+VALUES (:flight_id, :hotel_id, :total_price)]]></db:sql>
+                    <db:input-parameters><![CDATA[#[payload]]]></db:input-parameters>
+                </db:insert>
+		<logger level="INFO" doc:name="Logger" doc:id="d0c5e8a1-2ff4-442a-a59a-1fddafa21263" message="Booking criado com sucesso: #[payload]" />
+    </flow>
+    <flow name="post:\flights:application\json:system_api-config">
+        <logger level="INFO" message="post:\flights:application\json:system_api-config" />
+        <flow-ref doc:name="Flow Reference" doc:id="0b445ab1-2495-4d40-8080-cf378777b387" name="validate-session-token" />
+		<set-variable value="#[payload[0].id]" doc:name="Set Variable" doc:id="5c6e8d2b-ccca-4b0d-b34d-7881c6f86c1f" variableName="userId" />
+		<db:insert doc:id="84d37dd4-8fbe-4c79-a8ca-e50fb8d6a37e" config-ref="Database_Config" doc:name="Insert Flight">
+                    <db:sql><![CDATA[INSERT INTO flights (origin, destination, departure_time, arrival_time, airline, price)
+VALUES (:origin, :destination, :departure_time, :arrival_time, :airline, :price)]]></db:sql>
+                    <db:input-parameters><![CDATA[#[payload]]]></db:input-parameters>
+                </db:insert>
+		<logger level="INFO" doc:name="Logger" doc:id="0ecc5c62-415e-44a8-8091-2fca510739c2" message="Flight inserido com sucesso: #[payload]" />
+    </flow>
+    <flow name="post:\hotels:application\json:system_api-config">
+        <logger level="INFO" message="post:\hotels:application\json:system_api-config" />
+        <flow-ref doc:name="Flow Reference" doc:id="cd75df41-f728-4758-b6ff-454a8367c862" name="validate-session-token" />
+		<set-variable value="#[payload[0].id]" doc:name="Set Variable" doc:id="ba43b94e-3d66-434c-a1d5-9b993c1fef43" variableName="userId" />
+		<db:insert doc:id="ed67f02c-5540-42f0-8c1c-dd5fa2c4e922" config-ref="Database_Config" doc:name="Insert Hotel">
+                    <db:sql><![CDATA[INSERT INTO hotels (city, name, checkin, checkout, price_per_night, rating)
+VALUES (:city, :name, :checkin, :checkout, :price_per_night, :rating)]]></db:sql>
+                    <db:input-parameters><![CDATA[#[payload]]]></db:input-parameters>
+                </db:insert>
+		<logger level="INFO" doc:name="Logger" doc:id="b6b02257-7ab3-4ce1-bc94-4617eb61191c" message="Hotel inserido com sucesso: #[payload]" />
+    </flow>
+    <flow name="post:\login:application\json:system_api-config">
+        <logger level="INFO" message="RAW payload: #[payload]" />
+        <set-variable value="#[payload.email]" doc:name="Set Variable" doc:id="f94fe72e-8ab8-42c2-af8b-2dab4cb8eb49" variableName="email"/>
+		<set-variable variableName="loginPassword" value="#[payload.password]" doc:name="Login Password" />
+<logger level="INFO" doc:name="Logger" doc:id="1e6f1386-64fa-4380-876d-4f861299d9ec" message="#[vars.email]"/>
+		<db:select config-ref="Database_Config">
+    <db:sql><![CDATA[
+        SELECT id, password FROM users WHERE email = :email
+    ]]></db:sql>
+    <db:input-parameters><![CDATA[
+    #[output application/java
+    ---
+    {
+        email: vars.email
+    }
+    ]
+    ]]></db:input-parameters>
+</db:select>
+
+<choice doc:name="Choice">
+    <when expression="sizeOf(payload) > 0">
+        <choice doc:name="Choice">
+            <when expression="payload[0].password == vars.loginPassword">
+<set-variable value="upper(uuid())" doc:name="Set Variable" doc:id="cb24958b-decb-4621-8f2b-2d25a50d90c0" variableName="token" />
+                        <db:update doc:name="Update User Token" config-ref="Database_Config">
+                            <db:sql><![CDATA[UPDATE users
+    SET session_token = :session_token
+    WHERE id = :userId]]></db:sql>
+                            <db:input-parameters><![CDATA[{
+      session_token: vars.token,
+      userId: payload[0].id
+    }]]></db:input-parameters>
+                        </db:update>
+                        <ee:transform doc:name="Transform Message" doc:id="7264f670-199e-4203-ba29-b872da468acb">
+                            <ee:message>
+                                <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+  session_token: vars.token
+}]]></ee:set-payload>
+                            </ee:message>
+                        </ee:transform>
+            </when>
+            <otherwise>
+                <raise-error type="LOGIN:INVALID_CREDENTIALS" description="Invalid Credentials"/>
+            </otherwise>
+        </choice>
+    </when>
+    <otherwise>
+        <raise-error type="LOGIN:INVALID_CREDENTIALS" description="Email not found"/>
+    </otherwise>
+</choice>
+
+    </flow>
+    <flow name="post:\trip-packages\(packageId)\flights:application\json:system_api-config" doc:id="2afbe0a1-3297-4d64-96a3-99b8aa02e516">
+        <logger level="INFO" message="post:\trip-packages\(packageId)\flights:application\json:system_api-config" />
+        <db:insert doc:name="Insert" doc:id="c076ac61-c860-46e9-b0c0-eb6490fe5332" config-ref="Database_Config">
+            <db:sql><![CDATA[insert into trip_package_flights (package_id, flight_id)
+values(:package_id, :flight_id)]]></db:sql>
+        </db:insert>
+    </flow>
+    <flow name="post:\trip-packages\(packageId)\hotels:application\json:system_api-config" doc:id="ec2e4b63-522f-4a04-8013-24791bca17a9">
+        <logger level="INFO" message="post:\trip-packages\(packageId)\hotels:application\json:system_api-config" />
+        <db:insert doc:name="Insert" doc:id="f011492d-9ff9-45be-8ed3-7136c07be0ee" config-ref="Database_Config">
+            <db:sql><![CDATA[insert into trip_package_hotels (package_id, hotel_id)
+values(:package_id, :hotel_id)]]></db:sql>
+        </db:insert>
+    </flow>
+    <flow name="post:\trip-packages:application\json:system_api-config">
+        <logger level="INFO" message="POST /trip-packages" />
+        <flow-ref doc:name="Flow Reference" doc:id="fbbe254a-e86e-437e-a623-27450b7b15fa" name="validate-session-token" />
+		<set-variable variableName="packageData" value="#[%dw 2.0&#xA;                      output application/java&#xA;                      ---&#xA;                      {&#xA;                          userId: payload[0].id,&#xA;                          flightIds: payload.flight_ids,&#xA;                          hotelIds: payload.hotel_ids,&#xA;                          packageName: payload.name&#xA;                      }]" />
+		<db:select config-ref="Database_Config">
+                    <db:sql><![CDATA[SELECT COALESCE(SUM(price), 0) AS total_flights
+            FROM flights
+            WHERE id = 0]]></db:sql>
+                    <db:input-parameters><![CDATA[{ flight_ids: vars.packageData.flightIds }]]></db:input-parameters>
+                </db:select>
+		<set-variable variableName="totalFlights" value="#[payload[0].total_flights]" />
+		<db:select config-ref="Database_Config">
+                    <db:sql><![CDATA[SELECT COALESCE(SUM(price_per_night), 0) AS total_hotels
+            FROM hotels
+            WHERE id = 0]]></db:sql>
+                    <db:input-parameters><![CDATA[{ hotel_ids: vars.packageData.hotelIds }]]></db:input-parameters>
+                </db:select>
+		<set-variable variableName="totalHotels" value="#[payload[0].total_hotels]" />
+		<set-variable variableName="totalPrice" value="#[vars.totalFlights as Number default 0 + vars.totalHotels as Number default 0]" />
+		<flow-ref doc:name="Flow Reference" doc:id="0c1836e7-6b9a-4291-b7cd-b21d5fa830f7" name="post:\trip-packages\(packageId)\flights:application\json:system_api-config" />
+		<flow-ref doc:name="Flow Reference" doc:id="834b6aa0-965d-45f7-8209-237fbe40754b" name="post:\trip-packages\(packageId)\hotels:application\json:system_api-config" />
+		<db:insert config-ref="Database_Config">
+                    <db:sql><![CDATA[INSERT INTO trip_packages (user_id, name, total_price, created_at)
+            VALUES (:user_id, :name, :total_price, NOW())]]></db:sql>
+                    <db:input-parameters><![CDATA[{
+                user_id: vars.packageData.userId,
+                name: vars.packageData.packageName,
+                total_price: vars.totalPrice
+            }]]></db:input-parameters>
+                </db:insert>
+    </flow>
+    <flow name="post:\user-preferences:application\json:system_api-config">
+        <logger level="INFO" message="post:\user-preferences:application\json:system_api-config" />
+        <flow-ref doc:name="Flow Reference" doc:id="feb1c207-dbf7-4a79-846d-2e7f7ac8b084" name="validate-session-token" />
+		<set-variable value="#[payload[0].id]" doc:name="Set Variable" doc:id="b695fde4-a0d1-4700-93e4-175e6e2737ec" variableName="userId" />
+		<db:insert doc:name="Insert" doc:id="0feb528c-e4dc-4a33-9f81-4e7877358c67" config-ref="Database_Config">
+                    <db:sql><![CDATA[INSERT INTO user_preferences (user_id, preferred_currency, preferred_airline, min_hotel_rating, travel_class)
+                    VALUES (:user_id, :preferred_currency, :preferred_airline, :min_hotel_rating, :travel_class)]]></db:sql>
+                    <db:input-parameters><![CDATA[#[{
+                        user_id: vars.userId,
+                        preferred_currency: payload.preferred_currency,
+                        preferred_airline: payload.preferred_airline,
+                        min_hotel_rating: payload.min_hotel_rating,
+                        travel_class: payload.travel_class
+                    }]]]></db:input-parameters>
+                </db:insert>
+    </flow>
+    
+<flow name="post:\users:application\json:system_api-config">
+
+    <logger level="INFO" message="PAYLOAD TYPE: #[typeOf(payload)]" />
+
+    <set-variable variableName="userData" value="#[payload]" />
+
+    <db:select config-ref="Database_Config">
+        <db:sql><![CDATA[
+            SELECT count(*) AS total FROM users WHERE email = :email
+        ]]></db:sql>
+        <db:input-parameters><![CDATA[
+        #[output application/java
+        ---
+        {
+            email: vars.userData.email
+        }
+        ]
+        ]]></db:input-parameters>
+    </db:select>
+
+    <choice>
+        <when expression="#[payload[0].total == 0]">
+
+            <set-variable variableName="token" value="#[upper(uuid())]" />
+
+            <db:insert config-ref="Database_Config">
+                <db:sql><![CDATA[
+                    INSERT INTO users (name, email, password, session_token, created_at)
+                    VALUES (:name, :email, :password, :session_token, NOW())
+                ]]></db:sql>
+                <db:input-parameters><![CDATA[
+                #[output application/java
+                ---
+                {
+                    name: vars.userData.name,
+                    email: vars.userData.email,
+                    password: vars.userData.password,
+                    session_token: vars.token
+                }
+                ]
+                ]]></db:input-parameters>
+            </db:insert>
+
+        </when>
+
+        <otherwise>
+            <raise-error type="VALIDATION:EMAIL_ALREADY_EXISTS"
+                         description="Email Already in Use"/>
+        </otherwise>
+    </choice>
+
+</flow>
+
+<sub-flow name="validate-session-token" doc:id="fc7451a3-befd-4257-b82b-759fb1a3c652">
+    <set-variable variableName="token"
+                  value="#[attributes.headers.session_token]" />
+
+    <db:select config-ref="Database_Config">
+        <db:sql><![CDATA[
+            SELECT id, role FROM users
+            WHERE session_token = :token
+        ]]></db:sql>
+        <db:input-parameters><![CDATA[
+            { token: vars.token }
+        ]]></db:input-parameters>
+    </db:select>
+
+    <choice>
+        <when expression="payload.size() > 0">
+            <set-variable variableName="userId"
+                          value="#[payload[0].id]" />
+            <set-variable variableName="role"
+                          value="#[payload[0].role default 'USER']" />
+        </when>
+        <otherwise>
+            <raise-error type="LOGIN:INVALID_CREDENTIALS" />
+        </otherwise>
+    </choice>
+</sub-flow>
+
+
+</mule>

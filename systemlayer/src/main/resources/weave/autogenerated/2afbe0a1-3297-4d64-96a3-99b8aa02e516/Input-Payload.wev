@@ -1,0 +1,7 @@
+%dw 2.0
+
+type auto_2afbe0a1_3297_4d64_96a3_99b8aa02e516_Input_Payload = {
+  flight_id: Number, 
+  _?: Any
+}
+

@@ -1,0 +1,4 @@
+%dw 2.0
+
+type auto_fc7451a3_befd_4257_b82b_759fb1a3c652_Output_Variables_token = Any
+

@@ -1,0 +1,388 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mule xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:apikit="http://www.mulesoft.org/schema/mule/mule-apikit" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" xmlns:http="http://www.mulesoft.org/schema/mule/http" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd http://www.mulesoft.org/schema/mule/mule-apikit http://www.mulesoft.org/schema/mule/mule-apikit/current/mule-apikit.xsd http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd ">
+    <http:listener-config name="process_api-httpListenerConfig">
+        <http:listener-connection host="0.0.0.0" port="8082" />
+    </http:listener-config>
+    <apikit:config name="process_api-config" api="resource::6572af64-4934-4e93-ae35-23cafb2aa26c:process_api:1.0.7:raml:zip:process_api.raml" outboundHeadersMapName="outboundHeaders" httpStatusVarName="httpStatus" />
+    <http:request-config name="System_HTTP_Config" doc:name="HTTP Request configuration" doc:id="dcbba0c7-c5dd-447e-875e-5aeeaa6389be" basePath="/api">
+        <http:request-connection host="localhost" port="8083" />
+    </http:request-config>
+    <flow name="process_api-main">
+        <http:listener config-ref="process_api-httpListenerConfig" path="/api/*">
+            <http:response statusCode="#[vars.httpStatus default 200]">
+                <http:headers>#[vars.outboundHeaders default {}]</http:headers>
+            </http:response>
+            <http:error-response statusCode="#[vars.httpStatus default 500]">
+                <http:body>#[payload]</http:body>
+                <http:headers>#[vars.outboundHeaders default {}]</http:headers>
+            </http:error-response>
+        </http:listener>
+        <apikit:router config-ref="process_api-config" />
+        <error-handler>
+            <on-error-propagate type="APIKIT:BAD_REQUEST">
+                <ee:transform doc:name="Transform Message">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Bad request"}]]></ee:set-payload>
+                    </ee:message>
+                    <ee:variables>
+                        <ee:set-variable variableName="httpStatus">400</ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </on-error-propagate>
+            <on-error-propagate type="APIKIT:NOT_FOUND">
+                <ee:transform doc:name="Transform Message">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Resource not found"}]]></ee:set-payload>
+                    </ee:message>
+                    <ee:variables>
+                        <ee:set-variable variableName="httpStatus">404</ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </on-error-propagate>
+            <on-error-propagate type="APIKIT:METHOD_NOT_ALLOWED">
+                <ee:transform doc:name="Transform Message">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Method not allowed"}]]></ee:set-payload>
+                    </ee:message>
+                    <ee:variables>
+                        <ee:set-variable variableName="httpStatus">405</ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </on-error-propagate>
+            <on-error-propagate type="APIKIT:NOT_ACCEPTABLE">
+                <ee:transform doc:name="Transform Message">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Not acceptable"}]]></ee:set-payload>
+                    </ee:message>
+                    <ee:variables>
+                        <ee:set-variable variableName="httpStatus">406</ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </on-error-propagate>
+            <on-error-propagate type="APIKIT:UNSUPPORTED_MEDIA_TYPE">
+                <ee:transform doc:name="Transform Message">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Unsupported media type"}]]></ee:set-payload>
+                    </ee:message>
+                    <ee:variables>
+                        <ee:set-variable variableName="httpStatus">415</ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </on-error-propagate>
+            <on-error-propagate type="APIKIT:NOT_IMPLEMENTED">
+                <ee:transform doc:name="Transform Message">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Not Implemented"}]]></ee:set-payload>
+                    </ee:message>
+                    <ee:variables>
+                        <ee:set-variable variableName="httpStatus">501</ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </on-error-propagate>
+        </error-handler>
+    </flow>
+    <flow name="process_api-console">
+        <http:listener config-ref="process_api-httpListenerConfig" path="/console/*">
+            <http:response statusCode="#[vars.httpStatus default 200]">
+                <http:headers>#[vars.outboundHeaders default {}]</http:headers>
+            </http:response>
+            <http:error-response statusCode="#[vars.httpStatus default 500]">
+                <http:body>#[payload]</http:body>
+                <http:headers>#[vars.outboundHeaders default {}]</http:headers>
+            </http:error-response>
+        </http:listener>
+        <apikit:console config-ref="process_api-config" />
+        <error-handler>
+            <on-error-propagate type="APIKIT:NOT_FOUND">
+                <ee:transform doc:name="Transform Message">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Resource not found"}]]></ee:set-payload>
+                    </ee:message>
+                    <ee:variables>
+                        <ee:set-variable variableName="httpStatus">404</ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </on-error-propagate>
+        </error-handler>
+    </flow>
+    <flow name="put:\users\(userId):application\json:process_api-config">
+        <logger level="INFO" message="[PROCESS] PUT /users/{userId}" />
+        <set-variable value="#[attributes.uriParams.userId]" doc:name="Set Variable" doc:id="7549e590-c3ca-4f89-85bc-f60c1123aeb8" variableName="userId" />
+        <http:request method="PUT" doc:name="Request" doc:id="a6ef2470-fe58-4b90-9dee-77b03465379b" config-ref="System_HTTP_Config" path="/users/#[vars.userId]" />
+    </flow>
+    <flow name="put:\user-preferences\(prefId):application\json:process_api-config">
+        <logger level="INFO" message="[PROCESS] PUT /user-preferences/{prefId}" />
+        <set-variable value="#[attributes.uriParams.prefId]" doc:name="Set Variable" doc:id="5478dce6-8f39-467d-97e8-1e170132530c" variableName="prefId" />
+        <http:request method="PUT" doc:name="Request" doc:id="9ca3dd39-743c-4318-8221-65ebf89d2cad" config-ref="System_HTTP_Config" path="/user-preferences/#[vars.prefId]" />
+    </flow>
+    <flow name="put:\trip-packages\(packageId):application\json:process_api-config">
+        <logger level="INFO" message="[PROCESS] PUT /trip-packages/{packageId}" />
+        <set-variable value="#[attributes.uriParams.packageId]" doc:name="Set Variable" doc:id="0f30a3ef-faf4-47ac-b9b1-494ca0cbc83b" variableName="packageId" />
+        <http:request method="PUT" doc:name="Request" doc:id="8456399b-b595-402b-8024-de74e87b23e8" config-ref="System_HTTP_Config" path="/trip-packages/#[vars.packageId]" />
+    </flow>
+    <flow name="put:\flights\(flightId):application\json:process_api-config">
+        <logger level="INFO" message="[PROCESS] PUT /flights/{flightId}" />
+        <set-variable value="#[attributes.uriParams.flightId]" doc:name="Set Variable" doc:id="83089e4f-e380-40b4-966c-5c2726f5702d" variableName="flightId" />
+        <http:request method="PUT" doc:name="Request" doc:id="265ccaf9-7cd0-444e-be21-41050b60c935" config-ref="System_HTTP_Config" path="/flights/#[vars.flightId]" />
+    </flow>
+    <flow name="put:\hotels\(hotelId):application\json:process_api-config">
+        <logger level="INFO" message="[PROCESS] PUT /hotels/{hotelId}" />
+        <set-variable value="#[attributes.uriParams.hotelId]" doc:name="Set Variable" doc:id="b808da4a-dcce-47c6-bd3e-56556452716c" variableName="hotelId" />
+        <http:request method="PUT" doc:name="Request" doc:id="3306044c-080f-4452-8e3f-4a62e845d4bb" config-ref="System_HTTP_Config" path="/hotels/#[vars.hotelId]" />
+    </flow>
+    <flow name="delete:\bookings\(bookingId):process_api-config">
+        <logger level="INFO" message="[PROCESS] DELETE /bookings/{bookingId}" />
+        <set-variable value="#[attributes.uriParams.bookingId]" doc:name="Set Variable" doc:id="c44fc001-9bef-4bbf-9421-43b93b0e097d" variableName="bookingId" />
+        <http:request method="DELETE" doc:name="Request" doc:id="209a0290-4b72-4a9f-9b0f-2148575ed0dd" config-ref="System_HTTP_Config" path="/bookings/#[vars.bookingId]" />
+    </flow>
+    <flow name="delete:\trip-packages\(packageId):process_api-config">
+        <logger level="INFO" message="[PROCESS] DELETE /trip-packages/{packageId}" />
+        <set-variable value="#[attributes.uriParams.packageId]" doc:name="Set Variable" doc:id="726a6465-c864-4126-8379-9e25615f340d" variableName="packageId" />
+        <http:request method="DELETE" doc:name="Request" doc:id="01ef7f79-37cc-4d08-9c2d-f07b700fe4bf" config-ref="System_HTTP_Config" path="/trip-packages/#[vars.packageId]" />
+    </flow>
+    <flow name="delete:\trip-packages\(packageId)\flights\(pkgFlightId):process_api-config">
+        <logger level="INFO" message="[PROCESS] DELETE /trip-packages/{packageId}/flights/{pkgFlightId}" />
+        <set-variable value="#[attributes.uriParams.packageId]" doc:name="Set Variable" doc:id="bef4500e-073f-4489-9b4f-f4aa175089ab" variableName="packageId" />
+        <set-variable value="#[attributes.uriParams.pkgFlightId]" doc:name="Set Variable" doc:id="df28e9c0-fd6e-4629-9d80-191d6b8bcb00" variableName="pkgFlightId" />
+        <http:request method="DELETE" doc:name="Request" doc:id="85016675-92b1-4423-b3e3-002758ff0d54" config-ref="System_HTTP_Config" path="/trip-packages/#[vars.packageId]/flights/#[vars.pkgFlightId]" />
+    </flow>
+    <flow name="delete:\trip-packages\(packageId)\hotels\(pkgHotelId):process_api-config">
+        <logger level="INFO" message="[PROCESS] DELETE /trip-packages/{packageId}/hotels/{pkgHotelId}" />
+        <set-variable value="#[attributes.uriParams.packageId]" doc:name="Set Variable" doc:id="64eece15-c3b3-4470-acb2-103ec1c9df20" variableName="packageId" />
+        <set-variable value="#[attributes.uriParams.pkgHotelId]" doc:name="Set Variable" doc:id="07197ddc-93cd-46ed-85de-869201ee8249" variableName="pkgHotelId" />
+        <http:request method="DELETE" doc:name="Request" doc:id="531d34a3-575d-4cb8-b4cf-fb6a35a6e60b" config-ref="System_HTTP_Config" path="/trip-packages/#[vars.packageId]/hotels/#[vars.pkgHotelId]" />
+    </flow>
+    <flow name="delete:\user-preferences\(prefId):process_api-config">
+        <logger level="INFO" message="[PROCESS] DELETE /user-preferences/{prefId}" />
+        <set-variable value="#[attributes.uriParams.prefId]" doc:name="Set Variable" doc:id="dd53c43c-9d6c-45bb-9957-7b79e58dc7e3" variableName="prefId" />
+        <http:request method="DELETE" doc:name="Request" doc:id="065d645d-9a05-43f2-8f20-515671db494b" config-ref="System_HTTP_Config" path="/user-preferences/#[vars.prefId]" />
+    </flow>
+    <flow name="delete:\users\(userId):process_api-config">
+        <logger level="INFO" message="[PROCESS] DELETE /users/{userId}" />
+        <set-variable value="#[attributes.uriParams.userId]" doc:name="Set Variable" doc:id="88f9b845-927e-4bff-995f-aebea08b1126" variableName="userId" />
+        <http:request method="DELETE" doc:name="Request" doc:id="213a0710-5772-4c8c-afb6-07abe429eddb" config-ref="System_HTTP_Config" path="/users/#[vars.userId]" />
+    </flow>
+    <flow name="delete:\flights\(flightId):process_api-config">
+        <logger level="INFO" message="[PROCESS] DELETE /flights/{flightId}" />
+        <set-variable value="#[attributes.uriParams.flightId]" doc:name="Set Variable" doc:id="040677a0-14b1-4b02-8f87-1f3700b4f8a7" variableName="flightId" />
+        <http:request method="DELETE" doc:name="Request" doc:id="3fa22e45-a866-49a5-8545-6526ccda920c" config-ref="System_HTTP_Config" path="/flights/#[vars.flightId]" />
+    </flow>
+    <flow name="delete:\hotels\(hotelId):process_api-config">
+        <logger level="INFO" message="[PROCESS] DELETE /hotels/{hotelId}" />
+        <set-variable value="#[attributes.uriParams.hotelId]" doc:name="Set Variable" doc:id="9c1896c8-7b6c-47bb-ab35-082d0182eba6" variableName="hotelId" />
+        <http:request method="DELETE" doc:name="Request" doc:id="08339b2e-f5d1-4e69-87d5-9903ed73ed78" config-ref="System_HTTP_Config" path="/hotels/#[vars.hotelId]" />
+    </flow>
+    <flow name="get:\bookings:process_api-config">
+        <logger level="INFO" message="[PROCESS] GET /bookings" />
+        <http:request method="GET" doc:name="Request" doc:id="1a72d170-d8df-4588-802a-363b13f9947e" config-ref="System_HTTP_Config" path="/bookings" />
+    </flow>
+    <flow name="get:\health:process_api-config">
+        <ee:transform doc:name="Transform Message">
+            <ee:message>
+                <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+  status: "Process API OK"
+} as Object {encoding: "UTF-8", mediaType: "application/json"}]]></ee:set-payload>
+            </ee:message>
+        </ee:transform>
+    </flow>
+    <flow name="get:\trip-packages:process_api-config">
+        <logger level="INFO" message="[PROCESS] GET /trip-packages" />
+        <http:request method="GET" doc:name="Request" doc:id="9ceadba6-79dc-43e3-bc30-b2785dbd47ab" config-ref="System_HTTP_Config" path="/trip-packages" />
+    </flow>
+    <flow name="get:\user-preferences:process_api-config">
+        <logger level="INFO" message="get:\user-preferences:process_api-config" />
+        <http:request method="GET" doc:name="Request" doc:id="4cbb965e-b451-4be6-9ce8-b85877b42848" config-ref="System_HTTP_Config" path="/user-preferences" />
+    </flow>
+    <flow name="get:\users:process_api-config">
+        <logger level="INFO" message="[PROCESS] GET /users" />
+        <http:request method="GET" doc:name="Request" doc:id="53590733-8d8c-4d86-8499-bfa193e44222" config-ref="System_HTTP_Config" path="/users" />
+    </flow>
+    <flow name="get:\bookings\(bookingId):process_api-config">
+        <logger level="INFO" message="[PROCESS] GET /bookings/{bookingId}" />
+        <set-variable value="#[attributes.uriParams.bookingId]" doc:name="Set Variable" doc:id="01b4c79d-9a0b-4662-af05-e47ee4da0734" variableName="bookingId" />
+        <http:request method="GET" doc:name="Request" doc:id="4b0e4b38-fee6-4c81-8eb1-ac27055f08b2" config-ref="System_HTTP_Config" path="/bookings/#[vars.bookingId]" />
+    </flow>
+    <flow name="get:\trip-packages\(packageId):process_api-config">
+        <logger level="INFO" message="[PROCESS] GET /trip-packages/{packageId}" />
+        <set-variable value="#[attributes.uriParams.packageId]" doc:name="Set Variable" doc:id="97591e37-ced2-46ad-ac53-7b20201ff730" variableName="packageId" />
+        <http:request method="GET" doc:name="Request" doc:id="a7b4b647-324c-4c3c-9a4b-0eb592ef14c8" config-ref="System_HTTP_Config" path="/trip-packages/#[vars.packageId]" />
+    </flow>
+    <flow name="get:\user-preferences\(prefId):process_api-config">
+        <logger level="INFO" message="[PROCESS] GET /user-preferences/{prefId}" />
+        <set-variable value="#[attributes.uriParams.prefId]" doc:name="Set Variable" doc:id="a00d0575-e4ea-42d6-87c3-da2a438e7e5e" variableName="prefId" />
+        <http:request method="GET" doc:name="Request" doc:id="e28b068d-3a27-457b-b2be-46807dcf4fa2" config-ref="System_HTTP_Config" path="/user-preferences/#[vars.prefId]" />
+    </flow>
+    <flow name="get:\users\(userId):process_api-config">
+        <logger level="INFO" message="[PROCESS] GET /users/{userId}" />
+        <set-variable value="#[attributes.uriParams.userId]" doc:name="Set Variable" doc:id="05046f36-9c4e-49ff-aab4-3d70b57e7c50" variableName="userId" />
+        <http:request method="GET" doc:name="Request" doc:id="d13aede1-366e-4da9-bb4a-f6663c464fab" config-ref="System_HTTP_Config" path="/users/#[vars.userId]" />
+        <ee:transform doc:name="Transform Message" doc:id="045ccab7-4d12-4970-9aa6-49d87eeb51c6">
+            <ee:message>
+                <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+	id: payload.id,
+	name: payload.name,
+	email: payload.email,
+	createdAt: payload.created_at
+}]]></ee:set-payload>
+            </ee:message>
+        </ee:transform>
+    </flow>
+    <flow name="get:\flights:process_api-config">
+        <logger level="INFO" message="[PROCESS] GET /flights" />
+        <http:request method="GET" doc:name="Request" doc:id="2a1f0579-1a06-4944-929f-8611198d40fa" config-ref="System_HTTP_Config" path="/flights" />
+    </flow>
+    <flow name="get:\hotels:process_api-config">
+        <logger level="INFO" message="[PROCESS] GET /hotels" />
+        <http:request method="GET" doc:name="Request" doc:id="96f64374-e086-4d78-996a-679d4171f876" config-ref="System_HTTP_Config" path="/hotels" />
+    </flow>
+    <flow name="get:\flights\(flightId):process_api-config">
+        <logger level="INFO" message="[PROCESS] GET /flights/{flightId}" />
+        <set-variable value="#[var qp = attributes.queryParams default {}&#10;            ---&#10;            {&#10;                engine: 'google_flights',&#10;                departure_id: qp.departure_id default 'PEK',&#10;                arrival_id: qp.arrival_id default 'AUS',&#10;                outbound_date: qp.outbound_date default (now() as String {format: 'yyyy-MM-dd'}),&#10;                return_date: qp.return_date default ((now() + |P6D|) as String {format: 'yyyy-MM-dd'}),&#10;                hl: qp.hl default 'en',&#10;                gl: qp.gl default 'us',&#10;                currency: qp.currency default 'USD',&#10;                api_key: 'c94402f4cbf3db4d1cba7f8558250828486e009d9304f97c35b9b650f23b126c'&#10;            }]" doc:name="Prepare Query Params" doc:id="cb6b7f16-36be-4299-a66d-3d46a2adaf8b" variableName="queryParams" />
+		<http:request method="GET" doc:name="Request" doc:id="97991d4f-0a33-4ad8-afc4-50eaa0c7be02" config-ref="System_HTTP_Config" path="/flights/#[vars.flightId]" />
+    </flow>
+    <flow name="get:\hotels\(hotelId):process_api-config">
+        <logger level="INFO" message="[PROCESS] GET /hotels/{hotelId}" />
+        <set-variable value="#[attributes.uriParams.hotelId]" doc:name="Set Variable" doc:id="83164d79-0a98-4a38-9bf3-cb82fb5ea8e1" variableName="hotelId" />
+        <http:request method="GET" doc:name="Request" doc:id="c1fc0c33-acf7-4aaf-b459-490f2f5cc58c" config-ref="System_HTTP_Config" path="/hotels/#[vars.hotelId]" />
+    </flow>
+    <flow name="post:\trip-packages\(packageId)\flights:application\json:process_api-config">
+        <logger level="INFO" message="[PROCESS] POST /trip-packages/{packageId}/flights" />
+        <set-variable value="#[attributes.uriParams.packageId]" doc:name="Set Variable" doc:id="91dc33de-e0f7-49f6-84a7-f261042e8753" variableName="packageId" />
+        <http:request method="POST" doc:name="Request" doc:id="2eb21e51-a954-43b7-a08c-d622b4c7cc9e" config-ref="System_HTTP_Config" path="/trip-packages/#[vars.packageId]/flights" />
+    </flow>
+    <flow name="post:\trip-packages\(packageId)\hotels:application\json:process_api-config">
+        <logger level="INFO" message="[PROCESS] POST /trip-packages/{packageId}/hotels" />
+        <set-variable value="#[attributes.uriParams.packageId]" doc:name="Set Variable" doc:id="6fcaacaf-36b7-487c-a32f-c7126d5b95dc" variableName="packageId" />
+        <http:request method="POST" doc:name="Request" doc:id="ba9b2d2b-718a-4f23-8cd0-5e0bfa3d291a" config-ref="System_HTTP_Config" path="/trip-packages/#[vars.packageId]/hotels" />
+    </flow>
+    <flow name="post:\login:application\json:process_api-config">
+        <logger level="INFO" message="[PROCESS] Login request recebido" />
+
+        
+<http:request method="POST" config-ref="System_HTTP_Config" path="/login">
+    <http:headers><![CDATA[#[{ "Content-Type": "application/json" }]]]></http:headers>
+</http:request>
+        <choice doc:name="Choice" doc:id="4d44152d-2f48-458b-a9a5-7cee7fd34c22">
+            <when expression="#[payload.user_id != null]">
+                <set-variable value="#[payload.user_id]" doc:name="userId" doc:id="45d197cd-4a84-4f3b-bfce-ca030f7548cc" variableName="userId" />
+                <set-variable value="#[payload.session_token]" doc:name="Session Token" doc:id="26071e0f-d78a-459c-becb-1cbfc173ccff" variableName="sessionToken" />
+                <ee:transform doc:name="Transform Message" doc:id="1433c060-f1e6-40ba-8f9f-ef1eea5147a2">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+	message: "Login successful",
+	user_id: vars.userId,
+	session_token: vars.sessionToken
+}]]></ee:set-payload>
+                    </ee:message>
+                </ee:transform>
+            </when>
+            <otherwise>
+                <set-variable value="401" doc:name="Set Variable" doc:id="ddc4b33e-9189-414e-a2fa-7977e87e70c6" variableName="httpStatus" />
+                <ee:transform doc:name="Transform Message" doc:id="96660333-41f5-4469-9178-1692c181a0fa">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+	message: "Invalid credentials"
+}]]></ee:set-payload>
+                    </ee:message>
+                </ee:transform>
+            </otherwise>
+        </choice>
+    </flow>
+    <flow name="post:\bookings:application\json:process_api-config">
+        <logger level="INFO" message="[PROCESS] POST /bookings" />
+        <http:request method="POST" doc:name="Request" doc:id="92284657-8209-4d99-b3fc-d65853764052" config-ref="System_HTTP_Config" path="/bookings">
+            <http:headers><![CDATA[#[output application/json
+---
+{
+	"Content-Type": "application/json"
+}]]]></http:headers>
+        </http:request>
+        <ee:transform doc:name="Transform Message" doc:id="463805ab-d9a8-4117-bb19-c26e0d5040e1">
+            <ee:message>
+                <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+	bookingId: payload.id,
+	status: payload.status
+}]]></ee:set-payload>
+            </ee:message>
+        </ee:transform>
+    </flow>
+    <flow name="post:\trip-packages:application\json:process_api-config">
+        <logger level="INFO" message="[PROCESS] POST /trip-packages" />
+        <http:request method="POST" doc:name="Request" doc:id="34ba42bf-a8e2-4875-8099-93255c640418" config-ref="System_HTTP_Config" path="/trip-packages" />
+        <ee:transform doc:name="Transform Message" doc:id="7acaa44f-5b75-4ab4-8e16-38216c4dad7a">
+            <ee:message>
+                <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+	packageId: payload.id,
+	status: "CREATED"
+}]]></ee:set-payload>
+            </ee:message>
+        </ee:transform>
+    </flow>
+    <flow name="post:\user-preferences:application\json:process_api-config">
+        <logger level="INFO" message="[PROCESS] POST /user-preferences" />
+        <http:request method="POST" doc:name="Request" doc:id="0e1dfa38-da64-4a99-b8ca-c460b25ae0e6" config-ref="System_HTTP_Config" path="/user-preferences" />
+    </flow>
+    <flow name="post:\users:application\json:process_api-config">
+        <logger level="INFO" message="[PROCESS] POST /users" />
+        <http:request method="POST" doc:name="Request" doc:id="26b9a175-3d58-4ea4-81d0-0def99d44577" config-ref="System_HTTP_Config" path="/users" />
+		<ee:transform doc:name="Transform Message" doc:id="4842e962-49b1-4920-ad4d-fc0a9e2dbc29" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+{
+  message: "User created successfully",
+}
+]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+        
+    </flow>
+    <flow name="post:\flights:application\json:process_api-config">
+        <logger level="INFO" message="[PROCESS] POST /flights" />
+        <http:request method="POST" doc:name="Request" doc:id="a35425c9-2b04-4efa-a1e0-d7b2768d7fb0" config-ref="System_HTTP_Config" path="/flights" />
+    </flow>
+    <flow name="post:\hotels:application\json:process_api-config">
+        <logger level="INFO" message="[PROCESS] POST /hotels" />
+        <http:request method="POST" doc:name="Request" doc:id="345c336b-165b-4b64-beea-9a435bd7e994" config-ref="System_HTTP_Config" path="/hotels" />
+    </flow>
+</mule>

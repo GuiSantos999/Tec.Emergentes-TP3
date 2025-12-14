@@ -1,0 +1,27 @@
+%dw 2.0
+
+type auto_2afbe0a1_3297_4d64_96a3_99b8aa02e516_Input_Variables_packageData = {|
+  userId: java_lang_Object {"class": "java.lang.Object",
+  "typeAlias": "Object",
+  "typeId": "java.lang.Object"} | Null, 
+  flightIds: Array<java_lang_Object_4 {"class": "java.lang.Object",
+  "typeAlias": "Object",
+  "typeId": "java.lang.Object"}> | Null, 
+  hotelIds: Array<java_lang_Object_4 {"class": "java.lang.Object",
+  "typeAlias": "Object",
+  "typeId": "java.lang.Object"}> | Null, 
+  packageName: Array<java_lang_Object_4 {"class": "java.lang.Object",
+  "typeAlias": "Object",
+  "typeId": "java.lang.Object"}> | Null
+|}
+type java_lang_Object_4 = {|  |} {"class": "java.lang.Object",
+"typeAlias": "Object",
+"typeId": "java.lang.Object"}
+
+
+type java_lang_Object = {|  |} {"class": "java.lang.Object",
+"typeAlias": "Object",
+"typeId": "java.lang.Object"}
+
+
+
